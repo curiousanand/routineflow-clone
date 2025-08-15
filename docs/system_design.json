@@ -1,0 +1,623 @@
+{
+    "project_info": {
+      "name": "RoutineFlow App",
+      "version": "1.0.0",
+      "description": "Complete system architecture for a habit tracking application",
+      "technology_stack": "Next.js 14, TypeScript, Shadcn-ui, Tailwind CSS, Supabase"
+    },
+    "implementation_approach": {
+      "architecture_pattern": "Layered Architecture with Clean Architecture principles",
+      "frontend_approach": "Component-based architecture with React hooks and custom hooks for business logic",
+      "backend_approach": "Serverless architecture using Next.js API routes with Supabase as BaaS",
+      "data_approach": "Hybrid storage with local-first capabilities and cloud synchronization",
+      "state_management": "Zustand for global state, React Query for server state, and local storage for offline persistence",
+      "authentication": "Supabase Auth with JWT tokens and row-level security (RLS)",
+      "key_design_decisions": [
+        "Progressive Web App (PWA) for cross-platform compatibility",
+        "Offline-first architecture with optimistic updates",
+        "Component-driven development using Shadcn-ui",
+        "Type-safe development with TypeScript and Zod validation",
+        "Responsive mobile-first design approach"
+      ]
+    },
+    "frontend_architecture": {
+      "framework": "Next.js 14 with App Router",
+      "directory_structure": {
+        "app/": "Next.js app router pages and layouts",
+        "components/": "Reusable UI components organized by feature",
+        "lib/": "Utilities, configurations, and shared logic",
+        "hooks/": "Custom React hooks for business logic",
+        "stores/": "Zustand stores for state management",
+        "types/": "TypeScript type definitions",
+        "styles/": "Global styles and Tailwind configurations"
+      },
+      "component_hierarchy": {
+        "layout_components": [
+          "RootLayout - Global app wrapper with providers",
+          "DashboardLayout - Authenticated user layout",
+          "AuthLayout - Authentication pages layout",
+          "MobileNavigation - Bottom navigation for mobile",
+          "Header - Top navigation and user menu"
+        ],
+        "feature_components": [
+          "HabitCard - Individual habit display and interaction",
+          "HabitForm - Create/edit habit form",
+          "ProgressChart - Visual progress representation",
+          "StreakBadge - Streak counter display",
+          "NotificationSettings - Reminder configuration",
+          "AnalyticsDashboard - Progress analytics view"
+        ],
+        "ui_components": [
+          "Button - Various button styles and states",
+          "Input - Form input components",
+          "Modal - Dialog and modal windows",
+          "Toast - Notification messages",
+          "Calendar - Date picker and habit calendar",
+          "ProgressRing - Circular progress indicator"
+        ]
+      },
+      "routing_structure": {
+        "/": "Landing page (public)",
+        "/auth/login": "User login page",
+        "/auth/register": "User registration page",
+        "/auth/forgot-password": "Password reset page",
+        "/dashboard": "Main dashboard (protected)",
+        "/habits": "Habit management page (protected)",
+        "/habits/[id]": "Individual habit detail page (protected)",
+        "/analytics": "Progress analytics page (protected)",
+        "/profile": "User profile and settings (protected)",
+        "/api/auth/[...nextauth]": "Authentication API routes",
+        "/api/habits": "Habit CRUD API endpoints",
+        "/api/analytics": "Analytics data API endpoints"
+      }
+    },
+    "data_models": {
+      "database_schema": {
+        "users": {
+          "id": "UUID PRIMARY KEY",
+          "email": "VARCHAR(255) UNIQUE NOT NULL",
+          "full_name": "VARCHAR(255)",
+          "avatar_url": "TEXT",
+          "timezone": "VARCHAR(50) DEFAULT 'UTC'",
+          "created_at": "TIMESTAMP DEFAULT NOW()",
+          "updated_at": "TIMESTAMP DEFAULT NOW()",
+          "subscription_tier": "VARCHAR(20) DEFAULT 'free'",
+          "subscription_expires_at": "TIMESTAMP"
+        },
+        "habits": {
+          "id": "UUID PRIMARY KEY",
+          "user_id": "UUID REFERENCES users(id) ON DELETE CASCADE",
+          "name": "VARCHAR(255) NOT NULL",
+          "description": "TEXT",
+          "category": "VARCHAR(100)",
+          "color": "VARCHAR(7) DEFAULT '#3B82F6'",
+          "icon": "VARCHAR(50) DEFAULT 'circle'",
+          "frequency_type": "VARCHAR(20) DEFAULT 'daily'",
+          "frequency_value": "JSONB DEFAULT '{}'",
+          "reminder_enabled": "BOOLEAN DEFAULT false",
+          "reminder_time": "TIME",
+          "target_value": "INTEGER DEFAULT 1",
+          "target_unit": "VARCHAR(50) DEFAULT 'times'",
+          "is_active": "BOOLEAN DEFAULT true",
+          "created_at": "TIMESTAMP DEFAULT NOW()",
+          "updated_at": "TIMESTAMP DEFAULT NOW()",
+          "order_index": "INTEGER DEFAULT 0"
+        },
+        "habit_completions": {
+          "id": "UUID PRIMARY KEY",
+          "habit_id": "UUID REFERENCES habits(id) ON DELETE CASCADE",
+          "user_id": "UUID REFERENCES users(id) ON DELETE CASCADE",
+          "completed_at": "TIMESTAMP DEFAULT NOW()",
+          "completion_date": "DATE NOT NULL",
+          "value": "DECIMAL(10,2) DEFAULT 1",
+          "notes": "TEXT",
+          "created_at": "TIMESTAMP DEFAULT NOW()"
+        },
+        "habit_streaks": {
+          "id": "UUID PRIMARY KEY",
+          "habit_id": "UUID REFERENCES habits(id) ON DELETE CASCADE",
+          "user_id": "UUID REFERENCES users(id) ON DELETE CASCADE",
+          "current_streak": "INTEGER DEFAULT 0",
+          "longest_streak": "INTEGER DEFAULT 0",
+          "last_completion_date": "DATE",
+          "updated_at": "TIMESTAMP DEFAULT NOW()"
+        },
+        "user_achievements": {
+          "id": "UUID PRIMARY KEY",
+          "user_id": "UUID REFERENCES users(id) ON DELETE CASCADE",
+          "achievement_type": "VARCHAR(50) NOT NULL",
+          "achievement_data": "JSONB DEFAULT '{}'",
+          "earned_at": "TIMESTAMP DEFAULT NOW()"
+        },
+        "notification_preferences": {
+          "id": "UUID PRIMARY KEY",
+          "user_id": "UUID REFERENCES users(id) ON DELETE CASCADE",
+          "push_enabled": "BOOLEAN DEFAULT true",
+          "email_enabled": "BOOLEAN DEFAULT false",
+          "daily_summary_enabled": "BOOLEAN DEFAULT true",
+          "weekly_report_enabled": "BOOLEAN DEFAULT true",
+          "achievement_notifications": "BOOLEAN DEFAULT true",
+          "quiet_hours_start": "TIME",
+          "quiet_hours_end": "TIME",
+          "updated_at": "TIMESTAMP DEFAULT NOW()"
+        }
+      },
+      "typescript_interfaces": {
+        "User": {
+          "id": "string",
+          "email": "string",
+          "fullName": "string | null",
+          "avatarUrl": "string | null",
+          "timezone": "string",
+          "createdAt": "string",
+          "updatedAt": "string",
+          "subscriptionTier": "'free' | 'premium'",
+          "subscriptionExpiresAt": "string | null"
+        },
+        "Habit": {
+          "id": "string",
+          "userId": "string",
+          "name": "string",
+          "description": "string | null",
+          "category": "string | null",
+          "color": "string",
+          "icon": "string",
+          "frequencyType": "'daily' | 'weekly' | 'custom'",
+          "frequencyValue": "Record<string, any>",
+          "reminderEnabled": "boolean",
+          "reminderTime": "string | null",
+          "targetValue": "number",
+          "targetUnit": "string",
+          "isActive": "boolean",
+          "createdAt": "string",
+          "updatedAt": "string",
+          "orderIndex": "number"
+        },
+        "HabitCompletion": {
+          "id": "string",
+          "habitId": "string",
+          "userId": "string",
+          "completedAt": "string",
+          "completionDate": "string",
+          "value": "number",
+          "notes": "string | null",
+          "createdAt": "string"
+        },
+        "HabitStreak": {
+          "id": "string",
+          "habitId": "string",
+          "userId": "string",
+          "currentStreak": "number",
+          "longestStreak": "number",
+          "lastCompletionDate": "string | null",
+          "updatedAt": "string"
+        }
+      }
+    },
+    "api_design": {
+      "authentication_endpoints": {
+        "POST /api/auth/register": {
+          "description": "User registration",
+          "request_body": {
+            "email": "string",
+            "password": "string",
+            "fullName": "string"
+          },
+          "response": {
+            "user": "User",
+            "session": "Session"
+          }
+        },
+        "POST /api/auth/login": {
+          "description": "User login",
+          "request_body": {
+            "email": "string",
+            "password": "string"
+          },
+          "response": {
+            "user": "User",
+            "session": "Session"
+          }
+        },
+        "POST /api/auth/logout": {
+          "description": "User logout",
+          "response": {
+            "message": "string"
+          }
+        },
+        "POST /api/auth/reset-password": {
+          "description": "Password reset request",
+          "request_body": {
+            "email": "string"
+          },
+          "response": {
+            "message": "string"
+          }
+        }
+      },
+      "habit_endpoints": {
+        "GET /api/habits": {
+          "description": "Get user's habits",
+          "query_parameters": {
+            "active": "boolean (optional)",
+            "category": "string (optional)"
+          },
+          "response": {
+            "habits": "Habit[]",
+            "totalCount": "number"
+          }
+        },
+        "POST /api/habits": {
+          "description": "Create new habit",
+          "request_body": "CreateHabitRequest",
+          "response": {
+            "habit": "Habit"
+          }
+        },
+        "GET /api/habits/[id]": {
+          "description": "Get specific habit",
+          "response": {
+            "habit": "Habit",
+            "streak": "HabitStreak",
+            "recentCompletions": "HabitCompletion[]"
+          }
+        },
+        "PUT /api/habits/[id]": {
+          "description": "Update habit",
+          "request_body": "UpdateHabitRequest",
+          "response": {
+            "habit": "Habit"
+          }
+        },
+        "DELETE /api/habits/[id]": {
+          "description": "Delete habit",
+          "response": {
+            "message": "string"
+          }
+        },
+        "POST /api/habits/[id]/complete": {
+          "description": "Mark habit as complete",
+          "request_body": {
+            "completionDate": "string",
+            "value": "number (optional)",
+            "notes": "string (optional)"
+          },
+          "response": {
+            "completion": "HabitCompletion",
+            "streak": "HabitStreak"
+          }
+        },
+        "DELETE /api/habits/[id]/completions/[completionId]": {
+          "description": "Remove habit completion",
+          "response": {
+            "message": "string",
+            "streak": "HabitStreak"
+          }
+        }
+      },
+      "analytics_endpoints": {
+        "GET /api/analytics/dashboard": {
+          "description": "Get dashboard analytics",
+          "query_parameters": {
+            "period": "'week' | 'month' | 'year'"
+          },
+          "response": {
+            "totalHabits": "number",
+            "activeHabits": "number",
+            "completionRate": "number",
+            "currentStreaks": "number",
+            "longestStreaks": "HabitStreak[]",
+            "recentActivity": "HabitCompletion[]"
+          }
+        },
+        "GET /api/analytics/habits/[id]": {
+          "description": "Get habit-specific analytics",
+          "query_parameters": {
+            "period": "'week' | 'month' | 'year'"
+          },
+          "response": {
+            "habit": "Habit",
+            "completionHistory": "HabitCompletion[]",
+            "streakHistory": "StreakData[]",
+            "insights": "AnalyticsInsight[]"
+          }
+        },
+        "GET /api/analytics/trends": {
+          "description": "Get user behavior trends",
+          "response": {
+            "weeklyTrends": "TrendData[]",
+            "categoryBreakdown": "CategoryData[]",
+            "bestPerformingHabits": "Habit[]",
+            "improvementSuggestions": "string[]"
+          }
+        }
+      },
+      "user_endpoints": {
+        "GET /api/user/profile": {
+          "description": "Get user profile",
+          "response": {
+            "user": "User",
+            "preferences": "NotificationPreferences"
+          }
+        },
+        "PUT /api/user/profile": {
+          "description": "Update user profile",
+          "request_body": "UpdateProfileRequest",
+          "response": {
+            "user": "User"
+          }
+        },
+        "GET /api/user/export": {
+          "description": "Export user data",
+          "query_parameters": {
+            "format": "'json' | 'csv'"
+          },
+          "response": "File download"
+        }
+      }
+    },
+    "state_management": {
+      "zustand_stores": {
+        "authStore": {
+          "state": {
+            "user": "User | null",
+            "session": "Session | null",
+            "isLoading": "boolean",
+            "isAuthenticated": "boolean"
+          },
+          "actions": [
+            "login(credentials: LoginCredentials): Promise<void>",
+            "register(data: RegisterData): Promise<void>",
+            "logout(): Promise<void>",
+            "updateProfile(data: UpdateProfileData): Promise<void>",
+            "refreshSession(): Promise<void>"
+          ]
+        },
+        "habitStore": {
+          "state": {
+            "habits": "Habit[]",
+            "selectedHabit": "Habit | null",
+            "isLoading": "boolean",
+            "filter": "HabitFilter"
+          },
+          "actions": [
+            "fetchHabits(): Promise<void>",
+            "createHabit(data: CreateHabitData): Promise<void>",
+            "updateHabit(id: string, data: UpdateHabitData): Promise<void>",
+            "deleteHabit(id: string): Promise<void>",
+            "completeHabit(id: string, data: CompleteHabitData): Promise<void>",
+            "setFilter(filter: HabitFilter): void"
+          ]
+        },
+        "analyticsStore": {
+          "state": {
+            "dashboardData": "DashboardAnalytics | null",
+            "habitAnalytics": "Map<string, HabitAnalytics>",
+            "trends": "TrendData[]",
+            "isLoading": "boolean"
+          },
+          "actions": [
+            "fetchDashboardAnalytics(period: string): Promise<void>",
+            "fetchHabitAnalytics(habitId: string, period: string): Promise<void>",
+            "fetchTrends(): Promise<void>"
+          ]
+        },
+        "uiStore": {
+          "state": {
+            "theme": "'light' | 'dark' | 'system'",
+            "sidebarOpen": "boolean",
+            "notifications": "Notification[]",
+            "isOnline": "boolean"
+          },
+          "actions": [
+            "setTheme(theme: Theme): void",
+            "toggleSidebar(): void",
+            "addNotification(notification: Notification): void",
+            "removeNotification(id: string): void",
+            "setOnlineStatus(isOnline: boolean): void"
+          ]
+        }
+      },
+      "react_query_configuration": {
+        "queryClient_config": {
+          "defaultOptions": {
+            "queries": {
+              "retry": 2,
+              "staleTime": "5 * 60 * 1000",
+              "cacheTime": "10 * 60 * 1000",
+              "refetchOnWindowFocus": false
+            },
+            "mutations": {
+              "retry": 1
+            }
+          }
+        },
+        "query_keys": {
+          "habits": "['habits', filter]",
+          "habit": "['habit', habitId]",
+          "analytics": "['analytics', type, period]",
+          "user": "['user']"
+        }
+      }
+    },
+    "authentication_system": {
+      "provider": "Supabase Auth",
+      "authentication_methods": [
+        "Email/Password",
+        "Google OAuth (future)",
+        "Apple Sign-in (future)"
+      ],
+      "security_features": {
+        "jwt_tokens": "Automatic token refresh with httpOnly cookies",
+        "row_level_security": "Database-level access control using RLS policies",
+        "password_requirements": "Minimum 8 characters with complexity rules",
+        "session_management": "Automatic session expiry and refresh",
+        "csrf_protection": "Built-in CSRF protection with Next.js"
+      },
+      "authorization_levels": {
+        "public": "Unauthenticated users - landing page, auth pages",
+        "authenticated": "Logged-in users - full app access",
+        "premium": "Premium subscribers - advanced features access"
+      },
+      "supabase_rls_policies": {
+        "habits": "Users can only access their own habits",
+        "habit_completions": "Users can only access their own completions",
+        "habit_streaks": "Users can only access their own streaks",
+        "user_achievements": "Users can only access their own achievements"
+      }
+    },
+    "storage_strategy": {
+      "local_storage": {
+        "purpose": "Offline functionality and quick access",
+        "stored_data": [
+          "User preferences (theme, settings)",
+          "Cached habit data for offline access",
+          "Pending completion updates",
+          "App state persistence"
+        ],
+        "storage_keys": {
+          "user_preferences": "routineflow_preferences",
+          "cached_habits": "routineflow_habits_cache",
+          "pending_updates": "routineflow_pending_updates",
+          "app_state": "routineflow_app_state"
+        }
+      },
+      "cloud_storage": {
+        "provider": "Supabase (PostgreSQL + Storage)",
+        "stored_data": [
+          "User profiles and authentication data",
+          "All habit data and completion history",
+          "Analytics and streak data",
+          "User achievements and preferences",
+          "File uploads (profile pictures, etc.)"
+        ],
+        "backup_strategy": "Automatic daily backups with point-in-time recovery",
+        "data_retention": "Indefinite for active users, 1-year grace period for deleted accounts"
+      },
+      "synchronization": {
+        "sync_strategy": "Optimistic updates with conflict resolution",
+        "sync_triggers": [
+          "App focus/blur events",
+          "Network status changes",
+          "Manual refresh actions",
+          "Periodic background sync (5 minutes)"
+        ],
+        "conflict_resolution": "Last-write-wins with user notification for conflicts",
+        "offline_queue": "Store failed operations and retry when online"
+      }
+    },
+    "notification_system": {
+      "types": [
+        "Habit reminders - Daily notifications for habit completion",
+        "Streak milestones - Congratulations for achieving streaks",
+        "Weekly summaries - Progress reports and insights",
+        "Achievement unlocks - New badges and accomplishments"
+      ],
+      "delivery_methods": {
+        "push_notifications": "Service Worker push notifications for web",
+        "email_notifications": "Weekly summaries and important updates",
+        "in_app_notifications": "Toast messages and badge indicators"
+      },
+      "scheduling": {
+        "habit_reminders": "User-configured times with timezone support",
+        "weekly_summaries": "Sundays at 6 PM user local time",
+        "streak_milestones": "Immediate upon achievement",
+        "quiet_hours": "User-configurable do-not-disturb periods"
+      }
+    },
+    "performance_optimization": {
+      "frontend_optimizations": [
+        "Code splitting with Next.js dynamic imports",
+        "Image optimization with Next.js Image component",
+        "Bundle analysis and tree shaking",
+        "Component lazy loading",
+        "Memoization with React.memo and useMemo",
+        "Virtual scrolling for large habit lists"
+      ],
+      "caching_strategy": {
+        "browser_cache": "Static assets cached with service worker",
+        "api_cache": "React Query with stale-while-revalidate",
+        "database_cache": "Supabase built-in caching",
+        "cdn_cache": "Vercel Edge Network for global distribution"
+      },
+      "database_optimization": [
+        "Indexed columns for frequent queries",
+        "Database connection pooling",
+        "Query optimization with proper joins",
+        "Pagination for large datasets"
+      ]
+    },
+    "testing_strategy": {
+      "unit_tests": {
+        "framework": "Jest + React Testing Library",
+        "coverage_target": "80% code coverage",
+        "test_files": [
+          "Component rendering and interactions",
+          "Custom hooks functionality",
+          "Utility functions",
+          "State management logic"
+        ]
+      },
+      "integration_tests": {
+        "framework": "Playwright",
+        "test_scenarios": [
+          "User authentication flow",
+          "Habit creation and management",
+          "Progress tracking and analytics",
+          "Offline functionality"
+        ]
+      },
+      "api_tests": {
+        "framework": "Jest + Supertest",
+        "test_coverage": [
+          "All API endpoints",
+          "Authentication middleware",
+          "Data validation",
+          "Error handling"
+        ]
+      }
+    },
+    "deployment_architecture": {
+      "hosting": {
+        "platform": "Vercel",
+        "deployment_strategy": "Git-based continuous deployment",
+        "environments": [
+          "Development - Local development server",
+          "Staging - Feature branch previews",
+          "Production - Main branch auto-deployment"
+        ]
+      },
+      "database": {
+        "provider": "Supabase Cloud",
+        "configuration": "Managed PostgreSQL with automatic backups",
+        "scaling": "Auto-scaling based on usage"
+      },
+      "monitoring": {
+        "application_monitoring": "Vercel Analytics",
+        "error_tracking": "Sentry (future implementation)",
+        "performance_monitoring": "Web Vitals tracking",
+        "uptime_monitoring": "Built-in Vercel monitoring"
+      }
+    },
+    "security_considerations": {
+      "data_protection": [
+        "HTTPS enforcement for all connections",
+        "JWT token security with httpOnly cookies",
+        "Input validation and sanitization",
+        "SQL injection prevention with parameterized queries",
+        "XSS protection with Content Security Policy"
+      ],
+      "privacy_compliance": [
+        "GDPR compliance with data export/deletion",
+        "User consent management",
+        "Data minimization principles",
+        "Transparent privacy policy"
+      ],
+      "api_security": [
+        "Rate limiting on API endpoints",
+        "Authentication required for all protected routes",
+        "Row-level security in database",
+        "CORS configuration for web clients"
+      ]
+    }
+  }
